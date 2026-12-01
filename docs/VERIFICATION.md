@@ -2,6 +2,23 @@
 
 Evidence is generated under ignored `artifacts/` directories. The scripts use isolated synthetic papers or disposable copies of immutable snapshots, with separate app-data; no original user paper is a writable fixture. A passing unit suite is not presented as proof of a desktop, SSH, model or installer interaction.
 
+## 0.0.15 release checks
+
+Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied on Rust 1.100.0 (the stable version CI now uses) and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.15 verification executable (SHA-256 `08cd2f158b521c724de787d64de2d3f0a9ba9c633c70abcefa825fef3b38b1c9`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
+
+The normal visible-startup build was packaged with the GitHub release feed. Packaging verified all **732** payload files, matching license/source hashes in both distributions, the Windows metadata (TexyPaper 0.0.15) and that the installer's executable differs from the portable one only by Tauri's three-byte bundle marker. The installer is 188,949,787 bytes; installer and portable ZIP remain unsigned.
+
+### Status-bar update badge
+
+The hidden build's isolated profile was seeded with a cached release claiming 0.0.99 with four Korean summary items.
+
+| Exercise | Observed result |
+| --- | --- |
+| Home | The badge appeared in a bottom bar at the left edge. Its card opened by itself above the badge, inside the window, with exactly three points; closing it left the badge and the **Update** button. |
+| Editor | After a restart with a synthetic project open, the card opened again. The badge was the leftmost item of the status row, left of the save/encoding text and the shortcut button. Escape and the badge closed and reopened the card, and `aria-expanded` followed. |
+| Failed download | A copy with `uninstall.exe` beside it offered **Update**, which asked GitHub for the non-existent 0.0.99 installer. The card reopened with "Installer download returned HTTP 404 Not Found" and **Update** was offered again. |
+| Not exercised | The hourly re-check was not waited out in a running app. |
+
 ## 0.0.14 release checks
 
 Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.14 verification executable (SHA-256 `d5d6602f2f326c6db35a83b232390a6ab7dddd11e95350ad861861772859688e`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
