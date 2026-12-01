@@ -269,7 +269,9 @@ pub async fn app_quit(
         state.manager.lock().map_err(|_| AppError::new("STATE_ERROR", "Application state lock poisoned"))?.close()?;
         Ok(())
     }).await.map_err(|error| AppError::new("QUIT_FAILED", error.to_string())).and_then(|result| result);
-    if let Err(error) = result {
+    if let Err(error) =
+        result.and_then(|()| install.as_ref().map_or(Ok(()), crate::updates::launch))
+    {
         tray.exiting.store(false, Ordering::Release);
         return Err(error);
     }
