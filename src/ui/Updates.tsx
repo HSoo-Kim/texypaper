@@ -37,17 +37,20 @@ export function useUpdates(settings:AppSettings['updates']):UpdateController{
   const setDetailsOpen=useCallback((open:boolean)=>setDetails(open?version:null),[version]);
   return {status,available,busy,check,install,download,cancel,detailsOpen:!!version&&details===version,setDetailsOpen};
 }
-/** Whether {@link UpdateNotice} shows anything, so Home only adds its bottom bar when needed. */
+/** Whether {@link UpdateNotice} shows anything, so Home only places its floating badge when needed. */
 export const hasUpdateNotice=(updates:UpdateController)=>!!updates.available||updates.status?.kind==='unconfigured';
-/** Bottom-left badge in the status bar; the card above it holds up to three summary points and the release link. */
+/** Bottom-left badge; the pop-up card above it holds up to three summary points and the release link, and never takes layout space. */
 export function UpdateNotice({updates,onConfigure,onInstall}:{updates:UpdateController;onConfigure:()=>void;onInstall:()=>void}){
   const {t,locale}=useI18n();const release=updates.available;const [openError,setOpenError]=useState<string|null>(null);const cardId=useId();
+  const root=useRef<HTMLDivElement>(null),popup=!!release&&updates.detailsOpen,{setDetailsOpen}=updates;
+  // Like FolderSplitter's notice: it pops up unasked, so a click or a key anywhere else puts it away; the badge stays.
+  useEffect(()=>{if(!popup)return;const away=(event:Event)=>{if(!root.current?.contains(event.target as Node))setDetailsOpen(false);};document.addEventListener('pointerdown',away,true);document.addEventListener('keydown',away,true);return()=>{document.removeEventListener('pointerdown',away,true);document.removeEventListener('keydown',away,true);};},[popup,setDetailsOpen]);
   if(release){
     const summary=updateSummary(release,locale),{phase,received,total,error}=updates.install,percent=total?Math.floor(received*100/total):0,open=updates.detailsOpen;
     // One click downloads and verifies, then quits through the usual save/stop prompts to install and restart. A failure reopens the card with the reason.
     const start=async()=>{const result=await updates.download();if(result==='ready')onInstall();else if(result==='failed')updates.setDetailsOpen(true);};
     const close=t('요약 닫기','Close summary');
-    return <div className="update-notice" data-testid="update-notice" role="region" aria-label={t('업데이트','Update')}>
+    return <div className="update-notice" ref={root} data-testid="update-notice" role="region" aria-label={t('업데이트','Update')}>
       {open&&<section className="update-card" id={cardId} data-testid="update-details" aria-label={t(`TexyPaper ${release.latestVersion} 변경 사항`,`What's new in TexyPaper ${release.latestVersion}`)} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();updates.setDetailsOpen(false);}}}>
         <header><strong>{t('새 버전','New version')} TexyPaper {release.latestVersion}</strong><button data-testid="update-details-close" aria-label={close} title={close} onClick={()=>updates.setDetailsOpen(false)}><Icon name="close" size={14}/></button></header>
         {summary.length>0&&<ul className="update-summary" data-testid="update-summary">{summary.map((item,index)=><li key={index}>{item}</li>)}</ul>}

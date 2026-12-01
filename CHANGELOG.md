@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Updates
+
+- The update summary card is now a pop-up: it slides in above the badge and closes as soon as you click or type elsewhere, leaving the badge. On Home the badge floats at the bottom left instead of adding a bar, so the notice never takes space from your work.
+
 ## 0.0.15 — 2026-12-01
 
 ### Updates

@@ -260,7 +260,7 @@ MCP 파일 읽기는 private key·`.env*`·credential·`.git` 내부·auth/histo
 
 `theme.ts`의 설정은 `settings.json`에 저장합니다. locale `ko|en`, theme `system|light|dark`, light/dark별 palette, 최근 palette, UI zoom, lowPower와 sidebar 폭 등을 관리합니다. `ThemeColors.tsx`는 accent/canvas/surface/sidebar와 프리셋을 제공하며 hex·공통 text 4.5:1·accent 4.5:1·semantic 구분을 검사합니다. 최근 목록은 8개로 제한합니다. 초기화는 사용자 palette와 recents를 지웁니다. text/selection은 유도하고 PDF 종이와 오류·경고·paper mark 의미는 유지합니다.
 
-업데이트는 `updates.rs`가 native HTTPS로 메타데이터를 조회하고, UI가 하단 상태 줄 왼쪽(홈은 하단 줄, 편집 화면은 단축키 버튼이 있는 상태 줄)에 버전 배지를, 그 위 카드에 최대 3개의 요약 항목을 표시하는 기능입니다. 카드는 실행마다 새 버전별로 한 번 자동으로 열리고, 닫아도 배지는 남습니다. 사용자가 **업데이트**를 누를 때만 설치 파일을 내려받고 설치합니다. 공개 배포 대상은 `https://github.com/HSoo-Kim/texypaper`이며, 저장소와 릴리스 게시 후 production 빌드에서 기본 피드를 주입합니다. 이 문서는 게시 완료나 현재 운영 피드의 응답 성공을 증명하지 않습니다.
+업데이트는 `updates.rs`가 native HTTPS로 메타데이터를 조회하고, UI가 창 왼쪽 아래(홈은 떠 있는 배지, 편집 화면은 단축키 버튼이 있는 상태 줄)에 버전 배지를, 그 위 팝업 카드에 최대 3개의 요약 항목을 표시하는 기능입니다. 둘 다 레이아웃 공간을 차지하지 않습니다. 카드는 실행마다 새 버전별로 한 번 자동으로 열리고, 바깥을 클릭하거나 키를 누르거나 Esc·×를 누르면 닫히며, 닫아도 배지는 남습니다. 사용자가 **업데이트**를 누를 때만 설치 파일을 내려받고 설치합니다. 공개 배포 대상은 `https://github.com/HSoo-Kim/texypaper`이며, 저장소와 릴리스 게시 후 production 빌드에서 기본 피드를 주입합니다. 이 문서는 게시 완료나 현재 운영 피드의 응답 성공을 증명하지 않습니다.
 
 - source는 저장된 `updates.feedUrl`, 없으면 compile-time `TEXYPAPER_UPDATE_FEED_URL`입니다. 저장된 빈 값은 fallback하지 않습니다.
 - GitHub repository URL은 `/repos/<owner>/<repo>/releases/latest`로 해석합니다. 자체 피드는 `{version,url,notes?}`입니다.

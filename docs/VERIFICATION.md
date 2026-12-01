@@ -19,6 +19,8 @@ The hidden build's isolated profile was seeded with a cached release claiming 0.
 | Failed download | A copy with `uninstall.exe` beside it offered **Update**, which asked GitHub for the non-existent 0.0.99 installer. The card reopened with "Installer download returned HTTP 404 Not Found" and **Update** was offered again. |
 | Not exercised | The hourly re-check was not waited out in a running app. |
 
+After publication, the maintainer's installed 0.0.13 build found 0.0.15 with **Check now** and updated itself in place: the executable's version resource and the uninstall entry read 0.0.15, the app was running again 45 seconds after the check from a parent process that had already exited (the post-exit helper), and `updates/` was gone after the restart.
+
 ## 0.0.14 release checks
 
 Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.14 verification executable (SHA-256 `d5d6602f2f326c6db35a83b232390a6ab7dddd11e95350ad861861772859688e`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
@@ -37,7 +39,7 @@ A hidden-start build with isolated app data was seeded with two synthetic local 
 | Download and verification | The cached release claimed 0.0.99 but pointed at the real v0.0.12 installer (11,989,233 bytes). GitHub's SHA-256 digest matched, the version resource read TexyPaper 0.0.12, and the installer was rejected with both versions named. Nothing remained under `updates/` and the app stayed open. |
 | Cancel | Cancelling the download returned to the **Update** button without an error or leftover file. |
 | Post-exit helper | With harmless windowless stand-ins for both installer and app, the helper started the app only after the parent process exited; a `--data-dir` value containing a space, an apostrophe and a trailing backslash arrived intact. |
-| Not exercised before publication | A real in-app install from one version to the next. The first such run is the maintainer's locally installed 0.0.13 build updating to this release. |
+| Not exercised before publication | A real in-app install from one version to the next. It was first observed after the 0.0.15 release; see the 0.0.15 checks. |
 
 ## 0.0.13 release checks
 
