@@ -2,6 +2,22 @@
 
 Evidence is generated under ignored `artifacts/` directories. The scripts use isolated synthetic papers or disposable copies of immutable snapshots, with separate app-data; no original user paper is a writable fixture. A passing unit suite is not presented as proof of a desktop, SSH, model or installer interaction.
 
+## 0.0.16 release checks
+
+Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied on Rust 1.100.0 and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.16 verification executable (SHA-256 `1bd42b2328c2402b699a649f384acd3db52515d82dd933269f30bb12794e9c4a`, never distributed) passed the real-app feature smoke (**10/10**). Its first usability run passed 13 of 14: in `ai-chat-zoom`, Ctrl+minus pressed about 20 ms after the Ctrl+wheel enlargement left the chat text at the enlarged size. An unchanged rerun passed **14/14**; the chat zoom code was not changed in this release.
+
+The normal visible-startup build was packaged with the GitHub release feed. Packaging verified all **732** payload files, matching license/source hashes in both distributions, the Windows metadata (TexyPaper 0.0.16) and that the installer's executable differs from the portable one only by Tauri's three-byte bundle marker. The installer is 188,947,820 bytes; installer and portable ZIP remain unsigned.
+
+### Pop-up update card
+
+The hidden build's isolated profile was seeded with a cached release claiming 0.0.99 with four Korean summary items.
+
+| Exercise | Observed result |
+| --- | --- |
+| Home | The badge floated at the bottom left (`position: fixed`) while the Home content still reached the window bottom, so no bar was added. The card popped up above it with exactly three points and closed on a click elsewhere, leaving the badge and **Update**. |
+| Editor | After a restart with a synthetic project open, the card popped up again while the status row stayed one line (28.8 px). Typing in the editor, Escape and a click in the editor each closed it; the badge reopened it. |
+| Failed download | **Update** asked GitHub for the non-existent 0.0.99 installer; the card reopened with "Installer download returned HTTP 404 Not Found" and **Update** was offered again. |
+
 ## 0.0.15 release checks
 
 Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied on Rust 1.100.0 (the stable version CI now uses) and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.15 verification executable (SHA-256 `08cd2f158b521c724de787d64de2d3f0a9ba9c633c70abcefa825fef3b38b1c9`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
