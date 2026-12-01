@@ -38,7 +38,7 @@ Use the committed SDK library rather than running its Unix-specific Git `prepare
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows-build.ps1
 ```
 
-The executable is configured to land at `src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe` and the NSIS package at `bundle/nsis/TexyPaper_0.0.13_x64-setup.exe` under the same release folder (a set `CARGO_TARGET_DIR` takes precedence). Whether they were actually produced, and how the installer behaves, must be checked separately.
+The executable is configured to land at `src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe` and the NSIS package at `bundle/nsis/TexyPaper_0.0.14_x64-setup.exe` under the same release folder (a set `CARGO_TARGET_DIR` takes precedence). Whether they were actually produced, and how the installer behaves, must be checked separately.
 
 ```powershell
 $app = (Resolve-Path 'src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe').Path
@@ -97,6 +97,14 @@ Release checklist:
 5. Run `package:release` into a fresh directory. Review its manifest, payload count, license proofs, Windows metadata and SHA256SUMS; verify the ZIP independently with Python `zipfile` or 7-Zip.
 6. Verify installation and portable startup separately with permission, then publish exactly the checked assets and checksums. Keep packaging/runtime and smoke evidence with the release; the packager does not upload or tag anything.
 
+The in-app updater installs only the release asset named exactly `TexyPaper_<version>_x64-setup.exe`, checked against GitHub's `sha256:` asset digest and the installer's version resource, so keep that name. The update notice shows at most three short points per language. Put them in the release body as a hidden comment, otherwise the first three top-level Markdown bullets of the notes are shown:
+
+```markdown
+<!-- texypaper-update-summary
+{"ko":["첫 번째 변경","두 번째 변경"],"en":["First change","Second change"]}
+-->
+```
+
 ## Real-app smoke runs and memory measurement
 
 **Never use a user's paper as a test input. The smoke and memory commands below launch real, visible app windows and need the user's explicit permission first; don't run them from a background-only job.** Tray and mouse automation must also pass the existing `--headed` / `-Headed` safety gate. The regular suites are not headless tools. The scripts build synthetic fixtures and attach to the real release exe over WebView2 CDP. Give `--output` a fresh **ASCII path** with no earlier results on every run, and don't run the fixture generator into a smoke output folder beforehand; the smoke creates its own fixture subfolder.
@@ -123,10 +131,10 @@ The standard memory verdict is taken at a real Windows display scale of 100%. To
 To also check installation, name the NSIS executable you built exactly. If a TexyPaper installation already exists, the isolated install check refuses rather than overwrite it.
 
 ```powershell
-pnpm smoke:desktop --binary $app --installer 'C:\Builds\TexyPaper_0.0.13_x64-setup.exe' --output (Join-Path $run 'installer-desktop')
+pnpm smoke:desktop --binary $app --installer 'C:\Builds\TexyPaper_0.0.14_x64-setup.exe' --output (Join-Path $run 'installer-desktop')
 ```
 
-The installer path above is an example input you must replace with the file you actually built. The integrated run below also opens visible windows and needs the user's permission; it requires the installed tools and an NSIS artifact named exactly `TexyPaper_0.0.13_x64-setup.exe`. The desktop suite opens the native PDF save dialog only with `--native-dialogs`, because that dialog appears on the screen even for the hidden test app.
+The installer path above is an example input you must replace with the file you actually built. The integrated run below also opens visible windows and needs the user's permission; it requires the installed tools and an NSIS artifact named exactly `TexyPaper_0.0.14_x64-setup.exe`. The desktop suite opens the native PDF save dialog only with `--native-dialogs`, because that dialog appears on the screen even for the hidden test app.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows-build.ps1 -RunSmoke -LiveAgents -MeasureMemory -OutputDirectory (Join-Path $env:TEMP ('texypaper-full-' + [guid]::NewGuid().ToString('N')))

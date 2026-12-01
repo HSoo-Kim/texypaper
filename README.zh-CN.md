@@ -46,7 +46,7 @@ TexyPaper 直接打开本地文件夹或 SSH 服务器上的真实路径，不�
 2. 安装程序只为当前用户安装，不需要管理员权限。ZIP 包需要完整解压后再运行 `texypaper.exe`。
 3. 两者都没有代码签名，Windows 可能提示无法验证发布者，或显示 SmartScreen 警告。
 
-更新前请保存工作，通过 **File → Exit TexyPaper**、`Ctrl+Shift+Q` 或托盘中的 **Exit TexyPaper** 完全退出应用，再运行新版安装程序。只点击窗口的 X 时，应用可能仍留在托盘中。
+有新版本时，底部通知会显示版本号和最多 3 条更新要点。点击 **Update** 会下载安装程序，校验大小、SHA-256 和版本后，保存工作、停止正在运行的任务（与退出时一样会先询问），静默安装并重新启动。点击 **Update** 之前不会下载或安装任何内容。便携版 ZIP 无法自行更新：请通过 **File → Exit TexyPaper**、`Ctrl+Shift+Q` 或托盘中的 **Exit TexyPaper** 完全退出应用，再替换为新版本。只点击窗口的 X 时，应用可能仍留在托盘中。
 
 ### 系统要求
 
@@ -66,6 +66,8 @@ SSH 项目编译和 SyncTeX 所需的工具要装在服务器上。应用不捆�
 1. 按 `Ctrl+O` 打开 **Home**，选择 **Open project**。
 2. 本地项目在 **This computer** 中选择文件夹。SSH 项目在 **Add SSH environment** 中填写 OpenSSH 别名或主机名，再输入服务器上的真实路径，例如 `/home/user/paper`。
 3. 打开一个 `.tex` 文件并按 `Ctrl+S`，即可保存并开始首次编译。
+
+要整理 **Home** 中的列表，可以点击行末的 ×（**Remove from recent projects**）。这只会把该项从列表中移除，不会删除文件夹或文件；再次打开该项目时，它会重新出现在列表中。
 
 主文档根据 `% !TeX root` 指令、你的选择和对含 `\documentclass` 文件的查找来确定。如果有多个同等的候选项，应用不会自行猜测，会请你选择主文档和引擎。
 

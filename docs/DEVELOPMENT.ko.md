@@ -38,7 +38,7 @@ Unix 전용 Git `prepare` 빌드를 실행하지 않고 저장소에 포함된 S
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows-build.ps1
 ```
 
-실행 파일은 `src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe`, NSIS 패키지는 같은 release 아래 `bundle/nsis/TexyPaper_0.0.13_x64-setup.exe`에 생성하도록 구성되어 있습니다. `CARGO_TARGET_DIR`을 지정하면 그 경로를 사용합니다. 실제 생성 여부와 설치 결과는 별도로 확인해야 합니다.
+실행 파일은 `src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe`, NSIS 패키지는 같은 release 아래 `bundle/nsis/TexyPaper_0.0.14_x64-setup.exe`에 생성하도록 구성되어 있습니다. `CARGO_TARGET_DIR`을 지정하면 그 경로를 사용합니다. 실제 생성 여부와 설치 결과는 별도로 확인해야 합니다.
 
 ```powershell
 $app = (Resolve-Path 'src-tauri/target/x86_64-pc-windows-msvc/release/texypaper.exe').Path
@@ -97,6 +97,14 @@ ZIP은 `LICENSE`·`THIRD_PARTY_NOTICES.md`·`texypaper.exe` 뒤에 `licenses/`�
 5. 새 디렉터리로 `package:release`를 실행합니다. manifest·payload 개수·라이선스 proof·Windows metadata·SHA256SUMS를 검토하고 Python `zipfile`이나 7-Zip으로 ZIP을 별도 검증합니다.
 6. 허가받은 환경에서 설치·portable 시작도 별도로 검증한 뒤 검사한 파일과 체크섬 그대로 발행합니다. 패키징 runtime·smoke 증거를 보관하세요. 패키징 스크립트는 업로드·태그 생성을 하지 않습니다.
 
+앱 안 업데이트는 이름이 정확히 `TexyPaper_<version>_x64-setup.exe`인 release asset만 설치합니다. GitHub의 `sha256:` asset digest와 설치 파일의 version resource를 확인하므로 이 이름을 유지하세요. 업데이트 알림에는 언어별로 최대 3개의 짧은 항목이 표시됩니다. 릴리스 본문에 아래와 같은 숨은 주석으로 넣고, 없으면 릴리스 노트의 최상위 Markdown 글머리표 앞 3개를 보여 줍니다.
+
+```markdown
+<!-- texypaper-update-summary
+{"ko":["첫 번째 변경","두 번째 변경"],"en":["First change","Second change"]}
+-->
+```
+
 ## 실제 앱 smoke와 메모리 측정
 
 **사용자 논문을 테스트 입력으로 쓰지 마세요. 아래 smoke·메모리 명령은 실제로 보이는 앱 창을 실행하며, 실행 전에 사용자의 명시적 허가가 필요합니다. 백그라운드 전용 작업에서는 실행하지 마세요.** 트레이·마우스 자동화는 기존 `--headed`/`-Headed` 안전 게이트도 통과해야 합니다. 일반 suite는 headless 도구가 아닙니다. 스크립트는 합성 fixture를 만들며 실제 release exe와 WebView2 CDP에 연결합니다. 매 실행마다 기존 결과가 없는 새로운 **ASCII 경로**를 `--output`에 지정하세요. fixture 생성기를 smoke 출력 폴더에 미리 실행하지 마세요. smoke가 자체 fixture 하위 폴더를 생성합니다.
@@ -123,10 +131,10 @@ SSH 종료 smoke는 전용 loopback SSH 호스트를 사용하고 트레이의 �
 설치까지 검사하려면 생성한 NSIS 실행 파일을 정확히 지정합니다. 기존 TexyPaper 설치가 있으면 격리 설치 검사는 덮어쓰지 않고 거부합니다.
 
 ```powershell
-pnpm smoke:desktop --binary $app --installer 'C:\Builds\TexyPaper_0.0.13_x64-setup.exe' --output (Join-Path $run 'installer-desktop')
+pnpm smoke:desktop --binary $app --installer 'C:\Builds\TexyPaper_0.0.14_x64-setup.exe' --output (Join-Path $run 'installer-desktop')
 ```
 
-위 설치 파일 경로는 사용자가 실제 생성한 파일로 바꾸어야 하는 입력 예시입니다. 다음 통합 실행도 보이는 앱 창을 실행하므로 사용자 허가가 필요하며, 설치된 도구와 이름이 정확히 `TexyPaper_0.0.13_x64-setup.exe`인 NSIS 산출물을 요구합니다. 데스크톱 스위트는 `--native-dialogs`를 줄 때만 네이티브 PDF 저장 대화상자를 엽니다. 이 대화상자는 숨김 시험 앱이어도 화면에 나타나기 때문입니다.
+위 설치 파일 경로는 사용자가 실제 생성한 파일로 바꾸어야 하는 입력 예시입니다. 다음 통합 실행도 보이는 앱 창을 실행하므로 사용자 허가가 필요하며, 설치된 도구와 이름이 정확히 `TexyPaper_0.0.14_x64-setup.exe`인 NSIS 산출물을 요구합니다. 데스크톱 스위트는 `--native-dialogs`를 줄 때만 네이티브 PDF 저장 대화상자를 엽니다. 이 대화상자는 숨김 시험 앱이어도 화면에 나타나기 때문입니다.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows-build.ps1 -RunSmoke -LiveAgents -MeasureMemory -OutputDirectory (Join-Path $env:TEMP ('texypaper-full-' + [guid]::NewGuid().ToString('N')))

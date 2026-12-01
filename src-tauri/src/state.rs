@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex,
-        atomic::{AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
 
@@ -31,6 +31,8 @@ pub struct AppState {
     pub artifact_slots: std::sync::Arc<tokio::sync::Semaphore>,
     pub media: Mutex<HashMap<String, crate::media::MediaGrant>>,
     pub update_lock: Mutex<()>,
+    pub update_download: Mutex<Option<crate::updates::PreparedUpdate>>,
+    pub update_cancel: AtomicBool,
 }
 impl AppState {
     pub fn new(data_dir: PathBuf, open_path: Option<String>) -> AppResult<Self> {
@@ -51,6 +53,8 @@ impl AppState {
             artifact_slots: std::sync::Arc::new(tokio::sync::Semaphore::new(8)),
             media: Mutex::new(HashMap::new()),
             update_lock: Mutex::new(()),
+            update_download: Mutex::new(None),
+            update_cancel: AtomicBool::new(false),
         })
     }
     pub fn workspace(&self, id: &str, epoch: u64) -> AppResult<Workspace> {

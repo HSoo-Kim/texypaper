@@ -30,6 +30,7 @@ mod platform {
                 CreateEventW, EVENT_ALL_ACCESS, EVENT_MODIFY_STATE, GetCurrentProcess, INFINITE,
                 OpenEventW, OpenProcessToken, SetEvent, WaitForMultipleObjects,
             },
+            UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
         },
         core::PCWSTR,
     };
@@ -222,6 +223,9 @@ mod platform {
                     match unsafe { OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name.as_ptr())) } {
                         Ok(event) => {
                             let event = unsafe { owned(event) };
+                            // This launcher holds the user's foreground right. Pass it on so the running
+                            // owner's restored window comes to the front instead of only flashing.
+                            let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
                             unsafe { SetEvent(handle(&event)) }.map_err(failed)?;
                             return Ok(true);
                         }

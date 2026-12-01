@@ -202,13 +202,13 @@ pub fn authorized(app: &tauri::AppHandle) -> bool {
 
 #[tauri::command]
 pub async fn app_quit(
-    app: tauri::AppHandle,
     window: WebviewWindow,
     state: State<'_, Arc<AppState>>,
     workspace_id: Option<String>,
     epoch: Option<u64>,
     discard_paths: Vec<String>,
     allow_disconnected: bool,
+    install_update: Option<bool>,
 ) -> AppResult<()> {
     if window.label() != "main" {
         return Err(AppError::new(
@@ -216,6 +216,13 @@ pub async fn app_quit(
             "Only the main window can finish quitting",
         ));
     }
+    // Resolve the verified installer first so a missing download fails before any work stops.
+    let install = if install_update == Some(true) {
+        Some(crate::updates::prepare_launch(&state)?)
+    } else {
+        None
+    };
+    let app = window.app_handle().clone();
     let tray = app.state::<TrayState>();
     if tray.exiting.swap(true, Ordering::AcqRel) {
         return Ok(());

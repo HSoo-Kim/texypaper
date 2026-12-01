@@ -48,7 +48,7 @@ The app interface is available in Korean and English only.
 
 TexyPaper runs on Windows x64 and was developed and tested on Windows 11. It needs the Microsoft Edge WebView2 runtime. The installer and the executable are not code-signed, so Windows SmartScreen may warn that it cannot verify the publisher.
 
-To update, save your work and exit completely with **File → Exit TexyPaper**, `Ctrl+Shift+Q` or **Exit TexyPaper** in the tray menu, then run the new installer. Closing the window with X can leave TexyPaper running in the tray. The app shows a notice when a newer release exists, but it never downloads or installs an update by itself.
+When a newer release exists, a notice at the bottom shows its version and up to three summary points. Choose **Update** to download the release installer; TexyPaper checks its size, SHA-256 digest and version, then saves your work, stops running tasks (asking first, as when you exit), installs silently and restarts. Nothing is downloaded or installed until you choose **Update**. The portable ZIP cannot update itself: exit completely with **File → Exit TexyPaper**, `Ctrl+Shift+Q` or **Exit TexyPaper** in the tray menu, then replace it with the new release. Closing the window with X can leave TexyPaper running in the tray.
 
 ### Requirements
 
@@ -65,6 +65,8 @@ The app bundles WebAssembly TeX engines for the fast preview. They do not replac
 ## Open a project
 
 Press `Ctrl+O` to open **Home** and choose **Open project**. Pick a folder on this computer or an SSH environment, open a `.tex` file and press `Ctrl+S` to save and run the first build.
+
+To tidy the list, click the × at the end of a row (**Remove from recent projects**). This only removes the entry from Home: the folder and its files are not deleted, and opening the project again brings it back.
 
 TexyPaper finds the main document from a `% !TeX root` line, the document you selected, or the files with `\documentclass` near the one you opened. When several candidates tie, it asks you to choose instead of guessing. You can set the main document under **Build options** next to the **Build** button; the engine and build profile are in **Settings**. Your choices are stored in `.texypaper/project.json`.
 
@@ -149,7 +151,7 @@ Project-wide replace shows every changed line before anything is written, and on
 
 App data lives in `%APPDATA%\dev.texypaper.desktop`. The portable ZIP uses the same folder, not one next to the executable. The folder holds settings, recovery data, checkpoints, AI conversations and provider sign-in state, so do not share it as a whole. Developers can pass `--data-dir` to keep a separate profile.
 
-Each project keeps its main-document settings in `.texypaper/project.json` and its comments in `.texypaper/comments.json`. Other folders under `.texypaper` hold generated build and recovery data; check for unfinished work before you delete them. The app's own network requests only read the latest release information for the update notice. Other traffic comes from your SSH connections and the AI CLIs.
+Each project keeps its main-document settings in `.texypaper/project.json` and its comments in `.texypaper/comments.json`. Other folders under `.texypaper` hold generated build and recovery data; check for unfinished work before you delete them. The app's own network requests only read the latest release information for the update notice and, after you choose **Update**, download that release's installer from GitHub. Other traffic comes from your SSH connections and the AI CLIs.
 
 ## Keyboard shortcuts
 

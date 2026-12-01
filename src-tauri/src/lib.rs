@@ -47,6 +47,25 @@ async fn update_check(
         .await
         .map_err(|e| AppError::new("UPDATE_CHECK_FAILED", e.to_string()))?
 }
+/// Downloads and verifies the release installer with progress; installation waits for `app_quit`.
+#[tauri::command]
+async fn update_download(
+    state: State<'_, Arc<AppState>>,
+    on_progress: Channel<Value>,
+) -> AppResult<Value> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        updates::download(&state, |received, total| {
+            let _ = on_progress.send(json!({"received":received,"total":total}));
+        })
+    })
+    .await
+    .map_err(|e| AppError::new("UPDATE_DOWNLOAD_FAILED", e.to_string()))?
+}
+#[tauri::command]
+fn update_cancel(state: State<'_, Arc<AppState>>) {
+    state.update_cancel.store(true, Ordering::Release);
+}
 
 #[tauri::command]
 async fn app_bootstrap(state: State<'_, Arc<AppState>>) -> AppResult<Value> {
@@ -689,6 +708,7 @@ pub fn run() {
                 }
             };
             let _ = INSTANCE_LOCK.set(instance);
+            updates::remove_downloads(&directory);
             let activation = activation::Listener::new(&directory)
                 .map_err(|error| std::io::Error::other(error.message))?;
             let profile = directory.join("webview");
@@ -819,6 +839,8 @@ pub fn run() {
             app_settings,
             update_status,
             update_check,
+            update_download,
+            update_cancel,
             ssh_environments,
             pick_folder,
             ssh_prompt_answer,

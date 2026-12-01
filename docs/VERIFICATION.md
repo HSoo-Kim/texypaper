@@ -2,6 +2,26 @@
 
 Evidence is generated under ignored `artifacts/` directories. The scripts use isolated synthetic papers or disposable copies of immutable snapshots, with separate app-data; no original user paper is a writable fixture. A passing unit suite is not presented as proof of a desktop, SSH, model or installer interaction.
 
+## 0.0.14 release checks
+
+Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.14 verification executable (SHA-256 `d5d6602f2f326c6db35a83b232390a6ab7dddd11e95350ad861861772859688e`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
+
+The normal visible-startup build was packaged with the GitHub release feed. Packaging verified all **732** payload files, matching license/source hashes in both distributions, the Windows metadata (TexyPaper 0.0.14) and that the installer's executable differs from the portable one only by Tauri's three-byte bundle marker. The installer is 188,947,891 bytes; installer and portable ZIP remain unsigned. 7-Zip 26.06 for installer extraction was unpacked from its official MSI with an administrative extraction, without installing it.
+
+### Removing Home recent entries
+
+A hidden-start build with isolated app data was seeded with two synthetic local folders and one entry whose SSH environment no longer exists. All three were removed, by mouse and by keyboard (Enter and Space). `settings.json` changed on disk after each removal, focus moved to the next row and then to **Open project** once the list was empty, the folders' file hashes were unchanged, the list stayed empty after a restart, and opening a folder again returned it to the list.
+
+### In-app update
+
+| Exercise | Observed result |
+| --- | --- |
+| Notice | A cached release with four Korean summary items showed exactly three bullets. **Update** appeared only for an executable with `uninstall.exe` beside it; a copy without it showed that it cannot update itself plus the release link. |
+| Download and verification | The cached release claimed 0.0.99 but pointed at the real v0.0.12 installer (11,989,233 bytes). GitHub's SHA-256 digest matched, the version resource read TexyPaper 0.0.12, and the installer was rejected with both versions named. Nothing remained under `updates/` and the app stayed open. |
+| Cancel | Cancelling the download returned to the **Update** button without an error or leftover file. |
+| Post-exit helper | With harmless windowless stand-ins for both installer and app, the helper started the app only after the parent process exited; a `--data-dir` value containing a space, an apostrophe and a trailing backslash arrived intact. |
+| Not exercised before publication | A real in-app install from one version to the next. The first such run is the maintainer's locally installed 0.0.13 build updating to this release. |
+
 ## 0.0.13 release checks
 
 Observed on Windows x64, 2026-11-18: Node 24.14.0, pnpm 12.16.1, frozen dependency installation with lifecycle scripts disabled, **659 frontend tests**, production TypeScript/Vite build, `cargo fmt --check`, all-target Clippy with warnings denied, and **176 Rust tests** passed. The locale-specific CP949 case was explicitly skipped, matching CI's documented exclusion.

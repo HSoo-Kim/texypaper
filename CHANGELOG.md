@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.0.14 — 2026-12-01
+
+### Home
+
+- Added **Remove from recent projects** (×) to each Home row. It forgets only the list entry; the project folder, its files and saved recovery data are not touched, and reopening the project adds it back.
+
+### Updates
+
+- The bottom update notice now shows up to three summary points and an **Update** button. It downloads the GitHub release installer, checks its size, SHA-256 digest and version, then saves and stops work through the usual exit prompts, installs silently and restarts. Portable copies and non-GitHub feeds keep the release link only.
+
+### Fixes
+
+- Starting TexyPaper while it is already running brings the existing window to the front instead of only flashing its taskbar button.
+
 ## 0.0.13 — 2026-11-18
 
 ### Paper workflow

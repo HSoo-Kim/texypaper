@@ -2,16 +2,28 @@ use crate::{
     contracts::*,
     state::{AppState, atomic_json},
 };
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     fs,
-    io::Read,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        LazyLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const MAX_RESPONSE: u64 = 65536;
+const MAX_INSTALLER: u64 = 1 << 30;
+const SUMMARY_MARKER: &str = "<!-- texypaper-update-summary";
+const SUMMARY_ITEMS: usize = 3;
+const SUMMARY_CHARS: usize = 120;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateStatus {
@@ -23,10 +35,31 @@ pub struct UpdateStatus {
     pub release_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    /// At most three short bullets per locale (`ko`, `en`), or `notes` taken from the release body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summaries: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub installer: Option<Installer>,
+    /// Recomputed for every response: true only for an NSIS installation with a verifiable GitHub installer.
+    #[serde(default)]
+    pub can_install: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub checked_at: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Installer {
+    pub name: String,
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+/// A downloaded installer whose size, GitHub SHA-256 digest, product name and version were checked.
+pub struct PreparedUpdate {
+    pub version: String,
+    pub path: PathBuf,
 }
 impl UpdateStatus {
     fn new(kind: &str) -> Self {
@@ -36,6 +69,9 @@ impl UpdateStatus {
             latest_version: None,
             release_url: None,
             notes: None,
+            summaries: None,
+            installer: None,
+            can_install: false,
             checked_at: None,
             error: None,
         }
@@ -132,6 +168,22 @@ fn cached(state: &AppState, feed: &str) -> AppResult<Option<UpdateStatus>> {
         Err(error) => Err(error.into()),
     }
 }
+/// The running executable, when it belongs to a per-user NSIS installation that its installer can replace.
+/// Portable copies and development builds have no `uninstall.exe` beside them and only link to the release.
+fn install_target() -> Option<PathBuf> {
+    let executable = std::env::current_exe().ok()?;
+    let directory = executable.parent()?;
+    (executable
+        .file_name()?
+        .eq_ignore_ascii_case("texypaper.exe")
+        && directory.join("uninstall.exe").is_file())
+    .then_some(executable)
+}
+fn finish(mut status: UpdateStatus) -> UpdateStatus {
+    status.can_install =
+        status.kind == "available" && status.installer.is_some() && install_target().is_some();
+    status
+}
 pub fn status(state: &AppState) -> AppResult<UpdateStatus> {
     let (enabled, feed) = configuration(state)?;
     if !enabled {
@@ -140,10 +192,13 @@ pub fn status(state: &AppState) -> AppResult<UpdateStatus> {
     if feed.is_empty() {
         return Ok(UpdateStatus::new("unconfigured"));
     }
-    Ok(cached(state, &feed)?.unwrap_or_else(|| UpdateStatus::new("idle")))
+    Ok(finish(
+        cached(state, &feed)?.unwrap_or_else(|| UpdateStatus::new("idle")),
+    ))
 }
-fn endpoint(feed: &str) -> AppResult<(reqwest::Url, bool)> {
-    let mut url = validate_url(feed)?;
+/// The release endpoint, plus `owner/repository` for GitHub's latest-release API.
+fn endpoint(feed: &str) -> AppResult<(reqwest::Url, Option<String>)> {
+    let url = validate_url(feed)?;
     if url.host_str() == Some("github.com") {
         let parts: Vec<_> = url.path().trim_matches('/').split('/').collect();
         if parts.len() != 2
@@ -159,12 +214,12 @@ fn endpoint(feed: &str) -> AppResult<(reqwest::Url, bool)> {
                 "Use https://github.com/owner/repository",
             ));
         }
-        url = reqwest::Url::parse(&format!(
-            "https://api.github.com/repos/{}/{}/releases/latest",
-            parts[0], parts[1]
+        let repository = format!("{}/{}", parts[0], parts[1]);
+        let api = reqwest::Url::parse(&format!(
+            "https://api.github.com/repos/{repository}/releases/latest"
         ))
         .map_err(|e| AppError::new("UPDATE_URL_INVALID", e.to_string()))?;
-        return Ok((url, true));
+        return Ok((api, Some(repository)));
     }
     let github =
         url.host_str() == Some("api.github.com") && url.path().ends_with("/releases/latest");
@@ -205,10 +260,9 @@ fn decode_release(value: Value, github: bool) -> AppResult<UpdateStatus> {
         .and_then(Value::as_str)
         .ok_or_else(|| AppError::new("UPDATE_RELEASE_INVALID", "Release page URL missing"))?;
     validate_url(url)?;
-    let notes = value
+    let body = value
         .get(if github { "body" } else { "notes" })
-        .and_then(Value::as_str)
-        .map(|text| text.chars().take(2000).collect());
+        .and_then(Value::as_str);
     Ok(UpdateStatus {
         kind: if is_newer(version, CURRENT) {
             "available"
@@ -219,7 +273,10 @@ fn decode_release(value: Value, github: bool) -> AppResult<UpdateStatus> {
         current_version: CURRENT.into(),
         latest_version: Some(version.to_owned()),
         release_url: Some(url.to_owned()),
-        notes,
+        notes: body.map(|text| text.chars().take(2000).collect()),
+        summaries: body.and_then(summaries),
+        installer: repository.and_then(|repository| installer(&value, repository, version)),
+        can_install: false,
         checked_at: Some(now()),
         error: None,
     })
@@ -243,10 +300,10 @@ pub fn check(state: &AppState, force: bool) -> AppResult<UpdateStatus> {
             .checked_at
             .is_some_and(|time| now().saturating_sub(time) < 86400)
     {
-        return Ok(status.clone());
+        return Ok(finish(status.clone()));
     }
     let attempt = (|| {
-        let (url, github) = endpoint(&feed)?;
+        let (url, repository) = endpoint(&feed)?;
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(10))
             .connect_timeout(Duration::from_secs(5))
@@ -279,7 +336,7 @@ pub fn check(state: &AppState, force: bool) -> AppResult<UpdateStatus> {
                 "Release response exceeds 64 KiB",
             ));
         }
-        decode_release(serde_json::from_slice(&bytes)?, github)
+        decode_release(serde_json::from_slice(&bytes)?, repository.as_deref())
     })();
     let result = match attempt {
         Ok(status) => status,
@@ -296,12 +353,16 @@ pub fn check(state: &AppState, force: bool) -> AppResult<UpdateStatus> {
         &state.data_dir.join("updates.json"),
         &json!({"version":1,"feedUrl":feed,"status":result}),
     )?;
-    Ok(result)
+    Ok(finish(result))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    const REPOSITORY: &str = "HSoo-Kim/texypaper";
+    fn asset(name: &str, url: &str, digest: &str) -> Value {
+        json!({"name":name,"browser_download_url":url,"digest":digest,"size":1024})
+    }
     #[test]
     fn release_order_does_not_offer_prereleases_or_older_versions() {
         assert!(is_newer("v0.2.0", "0.1.0"));
@@ -327,18 +388,18 @@ mod tests {
         assert!(
             decode_release(
                 json!({"tag_name":"v1.0.0","html_url":"https://example.com/release","draft":true}),
-                true
+                Some(REPOSITORY)
             )
             .is_err()
         );
-        assert!(decode_release(json!({"tag_name":"v1.0.0-beta.1","html_url":"https://example.com/release","prerelease":true}),true).is_err());
+        assert!(decode_release(json!({"tag_name":"v1.0.0-beta.1","html_url":"https://example.com/release","prerelease":true}),Some(REPOSITORY)).is_err());
         assert!(
             decode_release(
                 json!({"version":"latest","url":"https://example.com/release"}),
-                false
+                None
             )
             .is_err()
         );
-        assert!(decode_release(json!({"version":"1.0.0"}), false).is_err());
+        assert!(decode_release(json!({"version":"1.0.0"}), None).is_err());
     }
 }

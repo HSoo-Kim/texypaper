@@ -298,6 +298,11 @@ kbd { border:1px solid var(--border); border-radius:3px; padding:0 .25rem; font-
 .recent-projects-table td button:hover:not(:disabled) { background:var(--selection); }
 .recent-projects-table td button.primary:hover:not(:disabled) { background:var(--action-fill); }
 .recent-unavailable { display:block; font-size:.6875rem; color:var(--secondary); }
+.recent-projects-table th:nth-child(4) { width:3rem; }
+.recent-projects-table td.recent-project-actions { padding:.25rem .5rem; }
+.recent-projects-table td button.recent-remove { justify-content:center; width:2rem; min-height:2rem; margin-left:auto; padding:0; border-radius:4px; color:var(--secondary); }
+.recent-projects-table td button.recent-remove svg { color:inherit; }
+.recent-projects-table td button.recent-remove:hover:not(:disabled) { color:var(--text); }
 .recent-project-path,.environment-kind { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .recent-project-path { color:var(--secondary); }
 .recent-projects-empty { padding:1.5rem; border:1px solid var(--border); border-radius:6px; background:var(--surface); }
@@ -386,8 +391,14 @@ blockquote { margin:.5rem 0; padding-left:.5rem; border-left:1px solid var(--bor
 .recent-palettes button { display:flex; align-items:center; justify-content:center; width:1.5rem; height:1.5rem; padding:0; }
 .recent-palette-mark { width:.5rem; height:.5rem; border-radius:50%; background:currentColor; }
 .update-notice,.update-unconfigured { flex-shrink:0; display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:.25rem .625rem; min-height:1.75rem; padding:.1875rem .75rem; background:var(--surface); border-top:1px solid var(--border); font-size:.6875rem; }
-.update-notice>span:first-child { color:var(--text); }
+.update-notice { flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:.25rem; padding:.375rem .75rem; }
+.update-heading { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem .625rem; }
+.update-message { color:var(--text); }
+.update-summary { display:grid; gap:.125rem; margin:0 0 .125rem 1rem; padding:0; color:var(--text); }
+.update-progress { width:8rem; height:.375rem; accent-color:var(--action); }
+.update-notice p { margin:0; }
 .update-notice button,.update-unconfigured button { padding:.0625rem .25rem; border:0; background:transparent; color:var(--action); font-size:inherit; }
+.update-notice button.update-primary { padding:.125rem .625rem; border-radius:4px; background:var(--action-fill); color:var(--on-action); }
 .update-notice [role=alert] { color:var(--error); overflow-wrap:anywhere; }
 .update-unconfigured { color:var(--secondary); font-size:.625rem; }
 .release-notes { white-space:pre-wrap; overflow-wrap:anywhere; max-height:14rem; overflow:auto; }
