@@ -75,7 +75,7 @@ pub fn agent_read_denied(path: &str) -> bool {
         return true;
     }
     let name = parts.last().copied().unwrap_or("");
-    if matches!(
+    matches!(
         name,
         "auth.json"
             | "credentials.json"
@@ -86,10 +86,6 @@ pub fn agent_read_denied(path: &str) -> bool {
     ) || [".pem", ".key", ".p12", ".pfx"]
         .iter()
         .any(|extension| name.ends_with(extension))
-    {
-        return true;
-    }
-    false
 }
 pub fn check_agent_path(root: &Path, target: &Path, write: bool) -> AppResult<()> {
     let relative = target
