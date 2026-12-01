@@ -260,13 +260,13 @@ MCP 파일 읽기는 private key·`.env*`·credential·`.git` 내부·auth/histo
 
 `theme.ts`의 설정은 `settings.json`에 저장합니다. locale `ko|en`, theme `system|light|dark`, light/dark별 palette, 최근 palette, UI zoom, lowPower와 sidebar 폭 등을 관리합니다. `ThemeColors.tsx`는 accent/canvas/surface/sidebar와 프리셋을 제공하며 hex·공통 text 4.5:1·accent 4.5:1·semantic 구분을 검사합니다. 최근 목록은 8개로 제한합니다. 초기화는 사용자 palette와 recents를 지웁니다. text/selection은 유도하고 PDF 종이와 오류·경고·paper mark 의미는 유지합니다.
 
-업데이트는 `updates.rs`가 native HTTPS로 메타데이터를 조회하고 UI가 하단에 버전과 최대 3개의 요약 항목을 표시하는 기능입니다. 사용자가 **업데이트**를 누를 때만 설치 파일을 내려받고 설치합니다. 공개 배포 대상은 `https://github.com/HSoo-Kim/texypaper`이며, 저장소와 릴리스 게시 후 production 빌드에서 기본 피드를 주입합니다. 이 문서는 게시 완료나 현재 운영 피드의 응답 성공을 증명하지 않습니다.
+업데이트는 `updates.rs`가 native HTTPS로 메타데이터를 조회하고, UI가 하단 상태 줄 왼쪽(홈은 하단 줄, 편집 화면은 단축키 버튼이 있는 상태 줄)에 버전 배지를, 그 위 카드에 최대 3개의 요약 항목을 표시하는 기능입니다. 카드는 실행마다 새 버전별로 한 번 자동으로 열리고, 닫아도 배지는 남습니다. 사용자가 **업데이트**를 누를 때만 설치 파일을 내려받고 설치합니다. 공개 배포 대상은 `https://github.com/HSoo-Kim/texypaper`이며, 저장소와 릴리스 게시 후 production 빌드에서 기본 피드를 주입합니다. 이 문서는 게시 완료나 현재 운영 피드의 응답 성공을 증명하지 않습니다.
 
 - source는 저장된 `updates.feedUrl`, 없으면 compile-time `TEXYPAPER_UPDATE_FEED_URL`입니다. 저장된 빈 값은 fallback하지 않습니다.
 - GitHub repository URL은 `/repos/<owner>/<repo>/releases/latest`로 해석합니다. 자체 피드는 `{version,url,notes?}`입니다.
 - 메타데이터 조회는 credentials/query/fragment 없는 HTTPS, stable SemVer, ≤64KiB response, timeout, redirect 거부를 적용합니다. notes는 표시 길이를 제한합니다.
 - 요약은 릴리스 본문의 `<!-- texypaper-update-summary {"ko":[…],"en":[…]} -->` 주석을 우선하고, 없으면 최상위 Markdown 글머리표를 씁니다. locale마다 최대 3개, 항목당 120자로 자릅니다.
-- `updates.json` cache는 feed별 마지막 상태를 저장합니다. 자동 확인은 24시간 throttle이며 수동 force는 간격만 우회합니다. disabled는 네트워크 확인을 하지 않습니다.
+- `updates.json` cache는 feed별 마지막 상태를 저장합니다. 자동 확인은 시작할 때와 실행 중 1시간마다 하며, cache가 1시간 안의 반복 요청을 막습니다. 수동 force는 간격만 우회합니다. disabled는 네트워크 확인을 하지 않습니다.
 - 앱 안 설치는 GitHub 피드에서만 가능합니다. 같은 저장소의 `TexyPaper_<version>_x64-setup.exe` asset과 GitHub `sha256:` digest가 있어야 하고, 실행 파일 옆에 `uninstall.exe`가 있는 NSIS 설치본이어야 합니다. 포터블·개발 빌드와 자체 피드는 release URL만 엽니다.
 - `update_download`는 cache에 기록된 asset만 받습니다. redirect는 HTTPS `github.com`/`*.githubusercontent.com`만 따라가며, `<data-dir>/updates/`에 내려받아 크기·SHA-256·version resource의 ProductName `TexyPaper`와 버전을 확인합니다. 이 단계에서는 아무것도 실행하지 않습니다.
 - 설치는 `app_quit`의 `installUpdate`로만 시작합니다. 프런트엔드의 저장/작업 중지 guard와 native 종료 정리가 끝난 뒤 숨은 PowerShell이 이 프로세스 종료를 기다리고, 설치 파일을 `/S`로 실행한 다음 설치된 앱을 다시 시작합니다(설치가 실패해도 기존 앱을 다시 엽니다). 명시한 `--data-dir`만 넘깁니다. 내려받은 파일은 다음 시작 때 지웁니다. 미서명 배포이므로 Authenticode 검증은 하지 않습니다.

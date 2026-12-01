@@ -48,7 +48,7 @@ The app interface is available in Korean and English only.
 
 TexyPaper runs on Windows x64 and was developed and tested on Windows 11. It needs the Microsoft Edge WebView2 runtime. The installer and the executable are not code-signed, so Windows SmartScreen may warn that it cannot verify the publisher.
 
-When a newer release exists, a notice at the bottom shows its version and up to three summary points. Choose **Update** to download the release installer; TexyPaper checks its size, SHA-256 digest and version, then saves your work, stops running tasks (asking first, as when you exit), installs silently and restarts. Nothing is downloaded or installed until you choose **Update**. The portable ZIP cannot update itself: exit completely with **File → Exit TexyPaper**, `Ctrl+Shift+Q` or **Exit TexyPaper** in the tray menu, then replace it with the new release. Closing the window with X can leave TexyPaper running in the tray.
+When a newer release exists, a badge with its version appears at the bottom left of the status bar, on Home and while you write, and a card above it lists up to three summary points. TexyPaper checks at startup and then every hour, so you do not need to open Settings. Choose **Update** to download the release installer; TexyPaper checks its size, SHA-256 digest and version, then saves your work, stops running tasks (asking first, as when you exit), installs silently and restarts. Nothing is downloaded or installed until you choose **Update**. The portable ZIP cannot update itself: exit completely with **File → Exit TexyPaper**, `Ctrl+Shift+Q` or **Exit TexyPaper** in the tray menu, then replace it with the new release. Closing the window with X can leave TexyPaper running in the tray.
 
 ### Requirements
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Updates
+
+- The update notice is now a badge at the bottom left of the status bar, on Home and in the editor next to the shortcut buttons. A card above it with up to three summary points opens once per run for each new version; closing it keeps the badge until you update.
+- TexyPaper checks for a new release at startup and then every hour instead of once a day, so a release appears without opening Settings.
+
 ## 0.0.14 — 2026-12-01
 
 ### Home

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { BufferRecord } from '../editor/buffers';
 import { ShortcutHelpButton } from './ShortcutHelpButton';
 import { t } from './i18n';
@@ -20,12 +21,15 @@ type Props = {
   onUndo: () => void;
   onComment: () => void;
   onHelp: () => void;
+  /** Shown first, at the bottom-left of the row. */
+  update?: ReactNode;
 };
 
-export function StatusBar({ buildSequence, buildPhase, stale, buildId, syncStatus, recoveryStatus, currentBuffer, wordCounts, trashCount, diagnosticCount, hasSourceSelection, onTrash, onQuickOpen, onToggleLogs, onUndo, onComment, onHelp }: Props) {
+export function StatusBar({ buildSequence, buildPhase, stale, buildId, syncStatus, recoveryStatus, currentBuffer, wordCounts, trashCount, diagnosticCount, hasSourceSelection, onTrash, onQuickOpen, onToggleLogs, onUndo, onComment, onHelp, update }: Props) {
   return <footer className="statusbar">
     <span data-testid="build-status" data-sequence={buildSequence} data-status={buildPhase==='published'&&stale?'stale':buildPhase} data-build-id={buildId??''} className="sr-only">{buildPhase==='published'&&stale?'stale':buildPhase}</span>
     <span data-testid="sync-status" data-status={syncStatus?'matched':'idle'} data-direction={syncStatus?.direction??''} data-sequence={syncStatus?.sequence??0} className="sr-only">{syncStatus?'matched':'idle'}</span>
+    {update}
     {recoveryStatus && <span data-testid="transaction-status" data-status={recoveryStatus}>{t('복구 상태','Recovery status')}: {recoveryStatus}</span>}
     <span>{currentBuffer?t(`${currentBuffer.document.readOnly?'읽기 전용':currentBuffer.saving?'저장 중':currentBuffer.dirty?'변경됨':'저장됨'} · ${currentBuffer.document.encoding.toUpperCase()} · ${currentBuffer.document.newline.toUpperCase()}`):t('파일을 선택하세요')}</span>
     {wordCounts && <span data-testid="word-count" data-words={wordCounts.words} data-characters={wordCounts.characters} data-selection-words={wordCounts.selectionWords}>

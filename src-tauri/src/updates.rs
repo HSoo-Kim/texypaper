@@ -24,6 +24,8 @@ const MAX_INSTALLER: u64 = 1 << 30;
 const SUMMARY_MARKER: &str = "<!-- texypaper-update-summary";
 const SUMMARY_ITEMS: usize = 3;
 const SUMMARY_CHARS: usize = 120;
+/// Automatic checks reuse the cached answer for an hour, so a new release shows up the same day without a Settings visit.
+const CHECK_INTERVAL_SECS: u64 = 60 * 60;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateStatus {
@@ -418,7 +420,7 @@ pub fn check(state: &AppState, force: bool) -> AppResult<UpdateStatus> {
         && let Some(status) = &previous
         && status
             .checked_at
-            .is_some_and(|time| now().saturating_sub(time) < 86400)
+            .is_some_and(|time| now().saturating_sub(time) < CHECK_INTERVAL_SECS)
     {
         return Ok(finish(status.clone()));
     }
