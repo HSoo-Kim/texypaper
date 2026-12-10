@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.0.17 — 2026-12-10
+
+### Fixes
+
+- Accept supported CLI version ranges instead of exact version pins (`Claude Code >= 2.1.300, < 3.0.0` and `Codex >= 0.153.2, < 1.0.0`), and report the detected Codex CLI version instead of hardcoding `0.153.2` (#1).
+- Show the installed and required CLI versions when `PROVIDER_PROTOCOL_UNSUPPORTED` occurs instead of labeling the provider as "Subscription sign-in required" or displaying `claude auth login` guidance. Also distinguish missing CLI and general connection-check failures from sign-in states (#1).
+
 ## 0.0.16 — 2026-12-01
 
 ### Updates

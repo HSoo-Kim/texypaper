@@ -2,6 +2,22 @@
 
 Evidence is generated under ignored `artifacts/` directories. The scripts use isolated synthetic papers or disposable copies of immutable snapshots, with separate app-data; no original user paper is a writable fixture. A passing unit suite is not presented as proof of a desktop, SSH, model or installer interaction.
 
+## 0.0.17 release checks
+
+Observed on Windows x64, 2026-12-10: frozen dependency installation, **661 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied on Rust 1.99.1 and **186 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.17 verification executable (SHA-256 `b076741bffad568543391235d50e3d7412fcdd4e2b7fb84d81a9d8d35c8b823c`, never distributed) passed the real-app feature smoke (**10/10**) and usability smoke (**14/14**) with synthetic projects and isolated profiles.
+
+The normal visible-startup build was packaged with the GitHub release feed (`https://github.com/HSoo-Kim/texypaper`). Packaging verified all **732** payload files (independently checked with Python `zipfile.testzip()`), matching license/source hashes in both distributions, the Windows metadata (TexyPaper 0.0.17) and that the installer's executable differs from the portable one only by Tauri's three-byte bundle marker. The installer is 188,953,363 bytes; installer and portable ZIP remain unsigned.
+
+### CLI version range and provider status exercise
+
+Exercised in the hidden-start 0.0.17 real app over WebView2 CDP with an isolated `--data-dir` and synthetic project:
+
+| Exercise | Observed result |
+| --- | --- |
+| Official Claude Code CLI `2.1.337` | Provider settings reported `data-status="ready"`, "구독 계정 연결됨" and version `2.1.337`; official Claude 5.5 models (`claude-haiku-5-5`, `claude-opus-5-5`, `claude-sonnet-5-5`) populated in the composer selector. |
+| Unsupported CLI stub (`2.1.299 (Claude Code)`) via configured executable | Provider settings reported `data-status="unsupported"` (`PROVIDER_PROTOCOL_UNSUPPORTED`), showing installed `2.1.299` and required `>= 2.1.300, < 3.0.0` in the status row, error alert and chat banner without showing "구독 로그인 필요", "공식 로그인" or `claude auth login`. Clearing the configured path restored `ready` (`2.1.337`). |
+| Official Codex CLI `0.173.0` | Provider settings reported `data-status="loginRequired"` (`AUTH_REQUIRED`) with detected version `0.173.0` (not `PROVIDER_PROTOCOL_UNSUPPORTED` and not hardcoded `0.153.2`) and offered official sign-in. |
+
 ## 0.0.16 release checks
 
 Observed on Windows x64, 2026-12-01: frozen dependency installation, **659 frontend tests**, `cargo fmt --check`, all-target Clippy with warnings denied on Rust 1.100.0 and **183 Rust tests** passed; the locale-specific CP949 case was skipped as in CI. The hidden-start 0.0.16 verification executable (SHA-256 `1bd42b2328c2402b699a649f384acd3db52515d82dd933269f30bb12794e9c4a`, never distributed) passed the real-app feature smoke (**10/10**). Its first usability run passed 13 of 14: in `ai-chat-zoom`, Ctrl+minus pressed about 20 ms after the Ctrl+wheel enlargement left the chat text at the enlarged size. An unchanged rerun passed **14/14**; the chat zoom code was not changed in this release.

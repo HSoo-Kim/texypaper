@@ -4020,7 +4020,7 @@ dependencies = [
 
 [[package]]
 name = "texypaper"
-version = "0.0.16"
+version = "0.0.17"
 dependencies = [
  "base64 0.22.1",
  "flate2",
