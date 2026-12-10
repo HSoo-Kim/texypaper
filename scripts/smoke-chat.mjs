@@ -90,7 +90,7 @@ async function configureClaude(page) {
   await settings(page);
   await page.getByTestId('agent-provider').selectOption('claude');
   const auth = page.getByTestId('provider-auth-status');
-  await waitFor(async () => await auth.getAttribute('data-provider') === 'claude' && ['ready', 'loginRequired', 'unavailable'].includes(await auth.getAttribute('data-status')), { timeoutMs: 60000, label: 'actual Claude subscription authentication' });
+  await waitFor(async () => await auth.getAttribute('data-provider') === 'claude' && ['ready', 'loginRequired', 'unavailable', 'unsupported', 'error'].includes(await auth.getAttribute('data-status')), { timeoutMs: 60000, label: 'actual Claude subscription authentication' });
   assert(await auth.getAttribute('data-status') === 'ready', `Claude official subscription required: ${await auth.innerText()}`);
   await back(page);
   await waitFor(async () => await page.locator('#agent-model option:not([value="__custom"])').count() > 0 && !await page.locator('#agent-model').isDisabled(), { timeoutMs: 60000, label: 'latest official model catalog loaded' });

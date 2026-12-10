@@ -61,7 +61,7 @@ export async function exerciseAgent({ page, provider, readSource, writeSource, o
     await page.getByTestId('agent-provider').selectOption(provider);
     const auth = page.getByTestId('provider-auth-status');
     await auth.waitFor({ state: 'visible', timeout: 15000 });
-    await waitFor(async () => await auth.getAttribute('data-provider') === provider && ['ready', 'loginRequired', 'unavailable'].includes(await auth.getAttribute('data-status')), { label: `${provider} official auth status` });
+    await waitFor(async () => await auth.getAttribute('data-provider') === provider && ['ready', 'loginRequired', 'unavailable', 'unsupported', 'error'].includes(await auth.getAttribute('data-status')), { label: `${provider} official auth status` });
     if (await auth.getAttribute('data-status') !== 'ready' && authTimeoutMs > 0) {
       console.error(`${provider}: complete the official subscription login in the release UI within ${authTimeoutMs / 1000}s. No token files will be copied.`);
       await waitFor(async () => await auth.getAttribute('data-status') === 'ready', { timeoutMs: authTimeoutMs, label: `${provider} official subscription login` });

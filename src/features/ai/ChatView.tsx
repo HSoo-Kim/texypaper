@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '../../ui/Icon';
 import { useI18n } from '../../ui/i18n';
-import { ProviderSettings, localizedAgentError } from './ProviderSettings';
+import { ProviderSettings, formatAgentError, providerConnectionState } from './ProviderSettings';
 import { ProposalReview } from './ProposalReview';
 import { ExecutionReview } from './ExecutionReview';
 import type { ChatReadingPosition, ChatSnapshot, ChatViewProps, HistoryRow } from './chatTypes';
@@ -236,7 +236,7 @@ export function ChatView({ snapshot, onAction, detached = false, fontSize = DEFA
       <section className="agent-conversation-settings"><h3>{t('대화와 기록', 'Conversation and history')}</h3><code data-testid="agent-session" data-session-id={snapshot.sessionId}>{snapshot.sessionId || t('아직 대화 없음', 'No conversation yet')}</code><p className="agent-note">{t('유휴 공급자 프로세스는 종료하며 세션 ID로 다시 연결합니다. 숨겨진 추론은 저장하지 않습니다.', 'Idle provider processes terminate and reconnect using the session ID. Hidden reasoning is not stored.')}</p>{snapshot.pages.length > 0 && <label className="agent-setting-row">{t('기록 페이지', 'History page')}<select value={snapshot.historyPage} disabled={busy} onChange={event => onAction({ type: 'history', page: event.target.value })}>{snapshot.pages.map(page => <option key={page} value={page}>{page}</option>)}</select></label>}</section>
       <details className="agent-conversation-settings"><summary>{t('대화 기록 삭제', 'Clear conversation history')}</summary><p className="agent-note">{t('두 공급자의 이 프로젝트 대화·세션 연결·전송 내역을 모두 삭제합니다. 공급자의 클라우드 기록은 삭제하지 않습니다.', 'Delete this project’s local conversation history, session links and transmission records for both providers. This does not delete cloud history at the provider.')}</p><button type="button" data-testid="agent-history-clear" disabled={busy || snapshot.historyLoading} onClick={() => onAction({ type: 'clear-history' })}>{t('로컬 대화와 전송 내역 삭제', 'Delete local chats and transmission records')}</button></details>
     </div> : <>
-      {!ready && !busy && <div className="agent-connect-prompt"><span>{snapshot.configuration.loading ? t('연결 확인 중…', 'Checking connection…') : t('구독 계정과 모델을 연결하세요.', 'Connect a subscription account and model.')}</span><button type="button" onClick={() => onAction({ type: 'settings', value: true })}>{t('설정', 'Settings')}</button></div>}
+      {!ready && !busy && <div className="agent-connect-prompt"><span>{providerConnectionState(snapshot, t).banner}</span><button type="button" onClick={() => onAction({ type: 'settings', value: true })}>{t('설정', 'Settings')}</button></div>}
       {snapshot.historyPage !== 'current.jsonl' && <div className="agent-connect-prompt"><span>{snapshot.historyPage}</span><button type="button" onClick={() => onAction({ type: 'history', page: 'current.jsonl' })}>{t('현재 대화', 'Current chat')}</button></div>}
       {snapshot.executionPermission === 'session' && <div className="agent-connect-prompt agent-session-permission"><span>{t('이 세션에서 명령 자동 실행 허용됨', 'Automatic command execution allowed for this session')}</span><button type="button" onClick={() => onAction({ type: 'execution-permission', value: 'ask' })}>{t('명령마다 승인으로 전환', 'Require approval')}</button></div>}
       <Transcript snapshot={snapshot} onAction={onAction} fontSize={size} />
@@ -282,7 +282,7 @@ export function ChatView({ snapshot, onAction, detached = false, fontSize = DEFA
         </div>}
       </form>
     </>}
-    {error && <div className="agent-error agent-task-error" role="alert"><div><p>{localizedAgentError(error.code, t)}</p><details><summary>{t('오류 세부 내용', 'Error details')}</summary><code>{error.code}: {error.message}</code></details></div><button type="button" className="agent-icon-button" aria-label={t('오류 닫기', 'Dismiss error')} onClick={() => onAction({ type: 'dismiss-error' })}><Icon name="close" size={15} /></button></div>}
+    {error && <div className="agent-error agent-task-error" role="alert"><div><p>{formatAgentError(error, t)}</p><details><summary>{t('오류 세부 내용', 'Error details')}</summary><code>{error.code}: {error.message}</code></details></div><button type="button" className="agent-icon-button" aria-label={t('오류 닫기', 'Dismiss error')} onClick={() => onAction({ type: 'dismiss-error' })}><Icon name="close" size={15} /></button></div>}
   </section>;
 }
 export default ChatView;

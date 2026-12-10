@@ -8,7 +8,7 @@ export type Transmission = { id: string; taskId: string; provider: string; times
 export type AgentStatus = 'idle' | 'running' | 'completed' | 'failed' | 'cancelled' | 'cancelling';
 // View state only: never carries execution permission or session credentials.
 export type ChatReadingPosition = { provider: Provider; historyPage: string; following: boolean; scrollTop: number; anchor?: { id: string; inset: number } };
-export type AgentError = { code: string; message: string };
+export type AgentError = { code: string; message: string; details?: unknown };
 export type ProviderConfiguration = {
   models: Model[];
   allowCustom: boolean;

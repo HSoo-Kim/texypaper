@@ -91,7 +91,7 @@ export function AgentPanel({ workspace, settings, onChanged, beforeStart, onBusy
       if (!current()) return;
       if (account.provider !== provider) throw { code: 'PROVIDER_PROTOCOL_UNSUPPORTED', message: 'Provider status did not match the selected provider.' };
       if (account.sessionId) sessions.current[provider] = account.sessionId;
-      update(previous => ({ ...previous, account, sessionId: sessions.current[provider] ?? '', configuration: { ...previous.configuration, instructions: account.subscription ? false : previous.configuration.instructions } }));
+      update(previous => ({ ...previous, account, sessionId: sessions.current[provider] ?? '', configuration: { ...previous.configuration, instructions: account.subscription || !account.available ? false : previous.configuration.instructions } }));
       if (account.available && account.subscription) {
         const result = await request<ModelsResponse>('provider_models', state.current.workspace, { provider });
         if (!current()) return;
@@ -106,7 +106,9 @@ export function AgentPanel({ workspace, settings, onChanged, beforeStart, onBusy
         update(previous => ({ ...previous, model, reasoningEffort, configuration: { ...previous.configuration, models, allowCustom: result.allowCustom } }));
         persistSelection();
       } else update(previous => ({ ...previous, configuration: { ...previous.configuration, models: [], allowCustom: false } }));
-    } catch (caught) { if (current()) configError(caught); }
+    } catch (caught) {
+      if (current()) update(previous => ({ ...previous, account: null, configuration: { ...previous.configuration, models: [], allowCustom: false, instructions: false, error: normalizeError(caught) } }));
+    }
     finally { if (current()) update(previous => ({ ...previous, configuration: { ...previous.configuration, loading: false } })); }
   }
   async function loadHistory(page = 'current.jsonl') {

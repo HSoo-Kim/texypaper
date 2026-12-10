@@ -51,3 +51,84 @@ describe('compact explicit chat composer', () => {
     }
   });
 });
+
+describe('provider connection status and version errors', () => {
+  it('shows installed and required versions instead of sign-in guidance on PROVIDER_PROTOCOL_UNSUPPORTED', () => {
+    const unsupportedError = {
+      code: 'PROVIDER_PROTOCOL_UNSUPPORTED',
+      message: 'Installed claude: 2.1.299; required version: >= 2.1.300, < 3.0.0.',
+      details: { provider: 'claude', installed: '2.1.299', required: '>= 2.1.300, < 3.0.0' },
+    };
+    const settingsHtml = markup({
+      provider: 'claude',
+      account: null,
+      settingsOpen: true,
+      configuration: { models: [], allowCustom: false, loading: false, instructions: true, executable: '', error: unsupportedError },
+    });
+    expect(settingsHtml).toContain('data-status="unsupported"');
+    expect(settingsHtml).toContain('data-code="PROVIDER_PROTOCOL_UNSUPPORTED"');
+    expect(settingsHtml).toContain('Unsupported CLI version');
+    expect(settingsHtml).toContain('2.1.299');
+    expect(settingsHtml).toContain('&gt;= 2.1.300, &lt; 3.0.0');
+    expect(settingsHtml).not.toContain('Subscription sign-in required');
+    expect(settingsHtml).not.toContain('Official sign-in');
+    expect(settingsHtml).not.toContain('claude auth login');
+
+    const chatHtml = markup({
+      provider: 'claude',
+      account: null,
+      settingsOpen: false,
+      configuration: { models: [], allowCustom: false, loading: false, instructions: false, executable: '', error: unsupportedError },
+    });
+    expect(chatHtml).toContain('Unsupported CLI version');
+    expect(chatHtml).toContain('2.1.299');
+    expect(chatHtml).not.toContain('Connect a subscription account and model.');
+  });
+
+  it('distinguishes unavailable CLI, generic check errors, sign-in required, and connected states', () => {
+    const unavailableHtml = markup({
+      provider: 'claude',
+      account: { provider: 'claude', available: false, loggedIn: false, subscription: false, code: 'PROVIDER_UNAVAILABLE' },
+      settingsOpen: true,
+      configuration: { models: [], allowCustom: false, loading: false, instructions: false, executable: '', error: null },
+    });
+    expect(unavailableHtml).toContain('data-status="unavailable"');
+    expect(unavailableHtml).toContain('CLI not found');
+    expect(unavailableHtml).not.toContain('Subscription sign-in required');
+    expect(unavailableHtml).not.toContain('Official sign-in');
+
+    const timeoutHtml = markup({
+      provider: 'claude',
+      account: null,
+      settingsOpen: true,
+      configuration: { models: [], allowCustom: false, loading: false, instructions: false, executable: '', error: { code: 'PROVIDER_TIMEOUT', message: 'Timed out' } },
+    });
+    expect(timeoutHtml).toContain('data-status="error"');
+    expect(timeoutHtml).toContain('Connection check failed');
+    expect(timeoutHtml).not.toContain('Subscription sign-in required');
+    expect(timeoutHtml).not.toContain('Official sign-in');
+
+    const loginHtml = markup({
+      provider: 'claude',
+      account: { provider: 'claude', available: true, loggedIn: false, subscription: false, version: '2.1.337', code: 'AUTH_REQUIRED' },
+      settingsOpen: true,
+      configuration: { models: [], allowCustom: false, loading: false, instructions: true, executable: '', error: null },
+    });
+    expect(loginHtml).toContain('data-status="loginRequired"');
+    expect(loginHtml).toContain('Subscription sign-in required');
+    expect(loginHtml).toContain('Official sign-in');
+    expect(loginHtml).toContain('claude auth login');
+    expect(loginHtml).toContain('2.1.337');
+
+    const readyHtml = markup({
+      provider: 'claude',
+      account: { provider: 'claude', available: true, loggedIn: true, subscription: true, version: '2.1.337' },
+      settingsOpen: true,
+      configuration: { models: [{ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', reasoningEfforts: [] }], allowCustom: false, loading: false, instructions: false, executable: '', error: null },
+    });
+    expect(readyHtml).toContain('data-status="ready"');
+    expect(readyHtml).toContain('Subscription connected');
+    expect(readyHtml).toContain('2.1.337');
+    expect(readyHtml).not.toContain('Official sign-in');
+  });
+});
