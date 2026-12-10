@@ -93,6 +93,7 @@ pub struct Session {
     cancel: Arc<AtomicBool>,
     interrupt: Option<Instant>,
     deadline: Instant,
+    version: String,
     pub thread_id: Option<String>,
     pub turn_id: Option<String>,
     pub stderr: Arc<Mutex<Vec<u8>>>,
@@ -107,7 +108,7 @@ impl Session {
         cancel: Arc<AtomicBool>,
     ) -> AppResult<Self> {
         let deadline = Instant::now() + Duration::from_secs(20 * 60);
-        verify(executable, "codex", data)?;
+        let version = verify(executable, "codex", data)?;
         let home = data.join("providers/codex");
         fs::create_dir_all(&home)?;
         fs::create_dir_all(cwd)?;
@@ -192,6 +193,7 @@ impl Session {
             cancel,
             interrupt: None,
             deadline,
+            version,
             thread_id: None,
             turn_id: None,
             stderr,
@@ -347,7 +349,7 @@ impl Session {
         let logged_in = !account["account"].is_null();
         let subscription = account["account"]["type"] == "chatgpt";
         Ok(
-            json!({"provider":"codex","available":true,"version":"0.153.2","loggedIn":logged_in,"subscription":subscription,"code":if subscription{None}else{Some(if logged_in{"SUBSCRIPTION_REQUIRED"}else{"AUTH_REQUIRED"})},"message":if subscription{"ChatGPT 구독 계정 연결됨"}else{"TexyPaper 전용 Codex 계정 저장소에서 공식 ChatGPT 로그인이 필요합니다. 기존 토큰을 복사하지 않습니다."}}),
+            json!({"provider":"codex","available":true,"version":self.version,"loggedIn":logged_in,"subscription":subscription,"code":if subscription{None}else{Some(if logged_in{"SUBSCRIPTION_REQUIRED"}else{"AUTH_REQUIRED"})},"message":if subscription{"ChatGPT 구독 계정 연결됨"}else{"TexyPaper 전용 Codex 계정 저장소에서 공식 ChatGPT 로그인이 필요합니다. 기존 토큰을 복사하지 않습니다."}}),
         )
     }
     pub fn models(&mut self, events: Option<&Events>) -> AppResult<Value> {

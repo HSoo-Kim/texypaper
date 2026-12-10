@@ -480,6 +480,8 @@ pub fn execute(workspace: &Workspace, op: &str, args: Value, emit: Emit) -> AppR
         "provider_login" => {
             let provider = provider(&args)?;
             if provider == "claude" {
+                let executable = auth::discover(provider, &data)?;
+                auth::verify(&executable, provider, &data)?;
                 return Ok(
                     json!({"provider":"claude","status":"instructions","command":"claude auth login","message":"Run the official CLI login in a terminal, choose your claude.ai subscription account, then Refresh. Console/API/third-party credentials are not used."}),
                 );

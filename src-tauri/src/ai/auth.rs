@@ -211,35 +211,97 @@ pub fn capture(
         thread::sleep(Duration::from_millis(25));
     }
 }
-pub fn verify(executable: &Executable, provider: &str, data: &Path) -> AppResult<String> {
-    let mut command = executable.command();
-    command.arg("--version");
-    sanitize_environment(&mut command, data, provider);
-    let (status, output) = capture(command, Duration::from_secs(15), 8192)?;
-    let version = String::from_utf8_lossy(&output).trim().to_owned();
-    let expected = if provider == "codex" {
-        "0.153.2"
-    } else {
-        "2.1.300"
-    };
-    if !status.success()
-        || !version
-            .split(|c: char| !c.is_ascii_digit() && c != '.')
-            .any(|v| v == expected)
-    {
-        return Err(AppError::new(
-            "PROVIDER_PROTOCOL_UNSUPPORTED",
+fn supported_version_range(provider: &str) -> AppResult<(semver::Version, u64, &'static str)> {
+    match provider {
+        "codex" => Ok((semver::Version::new(0, 153, 2), 1, ">= 0.153.2, < 1.0.0")),
+        "claude" => Ok((semver::Version::new(2, 1, 300), 3, ">= 2.1.300, < 3.0.0")),
+        _ => Err(AppError::new(
+            "PROVIDER_INVALID",
+            "Provider must be codex or claude",
+        )),
+    }
+}
+fn extract_semver(raw: &str) -> Option<semver::Version> {
+    let direct = raw
+        .split(|c: char| {
+            c.is_whitespace()
+                || matches!(c, '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | '/' | '=')
+        })
+        .map(|token| token.trim_start_matches(['v', 'V']).trim_end_matches('.'))
+        .filter(|token| token.contains('.'))
+        .find_map(|token| semver::Version::parse(token).ok());
+    if direct.is_some() {
+        return direct;
+    }
+    raw.split(|c: char| !c.is_ascii_digit() && c != '.')
+        .filter(|token| token.contains('.'))
+        .find_map(|token| semver::Version::parse(token).ok())
+}
+fn unsupported_version_error(
+    provider: &str,
+    installed: Option<&str>,
+    required: &str,
+    message: String,
+) -> AppError {
+    let mut error = AppError::new("PROVIDER_PROTOCOL_UNSUPPORTED", message);
+    error.details = Some(json!({
+        "provider": provider,
+        "installed": installed,
+        "required": required,
+    }));
+    error
+}
+pub fn parse_supported_version(provider: &str, raw: &str) -> AppResult<String> {
+    let (min, max_major_exclusive, range) = supported_version_range(provider)?;
+    let trimmed = raw.trim();
+    let Some(version) = extract_semver(trimmed) else {
+        return Err(unsupported_version_error(
+            provider,
+            None,
+            range,
             format!(
-                "Installed {provider}: {version}; tested/required version: {expected}. Refresh/install this supported version; unrestricted fallback is disabled."
+                "Unable to parse installed {provider} CLI version from output: {trimmed}; required version: {range}."
+            ),
+        ));
+    };
+    let installed = version.to_string();
+    if version < min || version.major >= max_major_exclusive {
+        return Err(unsupported_version_error(
+            provider,
+            Some(&installed),
+            range,
+            format!(
+                "Installed {provider}: {installed}; required version: {range}. Install a supported official CLI version; unrestricted fallback is disabled."
             ),
         ));
     }
-    Ok(version)
+    Ok(installed)
+}
+pub fn verify(executable: &Executable, provider: &str, data: &Path) -> AppResult<String> {
+    let (_, _, range) = supported_version_range(provider)?;
+    let mut command = executable.command();
+    command.arg("--version");
+    command.current_dir(std::env::temp_dir());
+    sanitize_environment(&mut command, data, provider);
+    let (status, output) = capture(command, Duration::from_secs(15), 8192)?;
+    let raw = String::from_utf8_lossy(&output).trim().to_owned();
+    if !status.success() {
+        return Err(unsupported_version_error(
+            provider,
+            None,
+            range,
+            format!(
+                "Official {provider} --version failed ({status}): {raw}; required version: {range}."
+            ),
+        ));
+    }
+    parse_supported_version(provider, &raw)
 }
 pub fn claude_status(executable: &Executable, data: &Path) -> AppResult<Value> {
     let version = verify(executable, "claude", data)?;
     let mut command = executable.command();
     command.args(["auth", "status", "--json"]);
+    command.current_dir(std::env::temp_dir());
     sanitize_environment(&mut command, data, "claude");
     let (_status, bytes) = capture(command, Duration::from_secs(20), 65536)?;
     let account: Value = serde_json::from_slice(&bytes).map_err(|e| {
@@ -256,6 +318,14 @@ pub fn claude_status(executable: &Executable, data: &Path) -> AppResult<Value> {
     )
 }
 pub fn require_subscription(status: &Value) -> AppResult<()> {
+    if status["available"] == false {
+        return Err(AppError::new(
+            status["code"].as_str().unwrap_or("PROVIDER_UNAVAILABLE"),
+            status["message"]
+                .as_str()
+                .unwrap_or("Official provider CLI is unavailable"),
+        ));
+    }
     if status["loggedIn"] != true {
         return Err(AppError::new(
             "AUTH_REQUIRED",
@@ -271,4 +341,99 @@ pub fn require_subscription(status: &Value) -> AppResult<()> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_supported_version_accepts_supported_semver_ranges() {
+        assert_eq!(
+            parse_supported_version("claude", "2.1.300 (Claude Code)").unwrap(),
+            "2.1.300"
+        );
+        assert_eq!(
+            parse_supported_version("claude", "2.1.337 (Claude Code)").unwrap(),
+            "2.1.337"
+        );
+        assert_eq!(
+            parse_supported_version("claude", "v2.9.0").unwrap(),
+            "2.9.0"
+        );
+        assert_eq!(
+            parse_supported_version("codex", "codex-cli 0.153.2").unwrap(),
+            "0.153.2"
+        );
+        assert_eq!(
+            parse_supported_version("codex", "codex-cli 0.173.0").unwrap(),
+            "0.173.0"
+        );
+    }
+
+    #[test]
+    fn parse_supported_version_rejects_out_of_range_and_reports_details() {
+        let too_old = parse_supported_version("claude", "2.1.299 (Claude Code)").unwrap_err();
+        assert_eq!(too_old.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+        assert!(too_old.message.contains("2.1.299"));
+        assert!(too_old.message.contains(">= 2.1.300, < 3.0.0"));
+        assert_eq!(
+            too_old.details,
+            Some(json!({
+                "provider": "claude",
+                "installed": "2.1.299",
+                "required": ">= 2.1.300, < 3.0.0"
+            }))
+        );
+
+        let prerelease_below_min =
+            parse_supported_version("claude", "2.1.300-rc.1 (Claude Code)").unwrap_err();
+        assert_eq!(prerelease_below_min.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+        assert_eq!(
+            prerelease_below_min.details.as_ref().unwrap()["installed"],
+            "2.1.300-rc.1"
+        );
+
+        let next_major = parse_supported_version("claude", "3.0.0 (Claude Code)").unwrap_err();
+        assert_eq!(next_major.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+        assert_eq!(next_major.details.as_ref().unwrap()["installed"], "3.0.0");
+
+        let codex_old = parse_supported_version("codex", "codex-cli 0.153.1").unwrap_err();
+        assert_eq!(codex_old.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+        assert_eq!(
+            codex_old.details,
+            Some(json!({
+                "provider": "codex",
+                "installed": "0.153.1",
+                "required": ">= 0.153.2, < 1.0.0"
+            }))
+        );
+
+        let codex_major = parse_supported_version("codex", "codex-cli 1.0.0").unwrap_err();
+        assert_eq!(codex_major.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+
+        let unparseable = parse_supported_version("claude", "claude unknown").unwrap_err();
+        assert_eq!(unparseable.code, "PROVIDER_PROTOCOL_UNSUPPORTED");
+        assert_eq!(
+            unparseable.details,
+            Some(json!({
+                "provider": "claude",
+                "installed": Value::Null,
+                "required": ">= 2.1.300, < 3.0.0"
+            }))
+        );
+    }
+
+    #[test]
+    fn require_subscription_preserves_unavailable_error_code() {
+        let error = require_subscription(&json!({
+            "available": false,
+            "loggedIn": false,
+            "subscription": false,
+            "code": "PROVIDER_UNAVAILABLE",
+            "message": "Official claude CLI is not installed."
+        }))
+        .unwrap_err();
+        assert_eq!(error.code, "PROVIDER_UNAVAILABLE");
+    }
 }
